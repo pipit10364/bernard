@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku Image Reveal - TRIAL (Easy)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        .version-badge {
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        .admin-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+        
+        .admin-toggle:hover {
+            transform: scale(1.1);
+            background: white;
+        }
+        
+        .admin-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 1001;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .admin-panel.show {
+            display: block;
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+        
+        .admin-panel h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .admin-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .admin-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .admin-btn {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        
+        .admin-btn:hover {
+            background: #764ba2;
+        }
+        
+        .admin-btn.secondary {
+            background: #6c757d;
+        }
+        
+        .admin-btn.secondary:hover {
+            background: #5a6268;
+        }
+        
+        .file-upload-admin {
+            display: none;
+        }
+        
+        .upload-status {
+            text-align: center;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .upload-status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        
+        .upload-status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background: #f0f0f0;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .game-area {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .sudoku-container {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 2px;
+            background: #333;
+            padding: 2px;
+            border: 3px solid #333;
+            aspect-ratio: 1;
+        }
+        
+        .sudoku-cell {
+            background: white;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .sudoku-cell:hover:not(.fixed):not(.correct) {
+            background: #f0f0f0;
+        }
+        
+        .sudoku-cell.fixed {
+            background: #e0e0e0;
+            color: #333;
+            cursor: default;
+        }
+        
+        .sudoku-cell.correct {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .sudoku-cell.wrong {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .sudoku-cell.selected {
+            background: #fff3cd;
+            outline: 3px solid #667eea;
+        }
+        
+        .image-container {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 1px;
+            background: #ddd;
+            padding: 1px;
+            border: 2px solid #333;
+            aspect-ratio: 1;
+            position: relative;
+        }
+        
+        .image-piece {
+            background-size: 900% 900%;
+            aspect-ratio: 1;
+            filter: blur(10px) brightness(0.3);
+            transition: all 0.5s;
+        }
+        
+        .image-piece.revealed {
+            filter: blur(0) brightness(1);
+        }
+        
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+        
+        .number-btn {
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .number-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .number-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-new {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-hint {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-clear {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .control-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-scrapbook {
+            background: #764ba2;
+            color: white;
+            margin-top: 15px;
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            display: none;
+        }
+        
+        .btn-scrapbook.show {
+            display: block;
+        }
+        
+        .victory-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            text-align: center;
+            z-index: 1000;
+        }
+        
+        .victory-message.show {
+            display: block;
+            animation: popIn 0.5s;
+        }
+        
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+
+        .placeholder-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+            .sudoku-cell {
+                font-size: 14px;
+            }
+            h1 {
+                font-size: 22px;
+            }
+            .admin-toggle {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="admin-toggle" onclick="toggleAdminPanel()">🔒</button>
+    
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="admin-panel" id="adminPanel">
+        <h3>🔐 Admin Panel</h3>
+        <div style="position: relative;">
+            <input type="password" class="admin-input" id="adminPassword" placeholder="Masukkan password admin">
+            <button onclick="togglePasswordVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 18px;">👁️</button>
+        </div>
+        <button class="admin-btn" onclick="verifyPassword()">Login</button>
+        
+        <div id="adminControls" style="display: none;">
+            <p style="text-align: center; color: #28a745; margin-bottom: 15px; font-weight: bold;">✓ Login berhasil!</p>
+            
+            <input type="text" class="admin-input" id="imageURL" placeholder="Paste link foto (Google Drive/Imgur)">
+            <button class="admin-btn" onclick="loadImageFromURL()">Load Foto dari Link</button>
+            
+            <p style="text-align: center; margin: 10px 0; color: #999; font-size: 12px;">ATAU</p>
+            
+            <label for="imageUpload" class="admin-btn">📸 Upload Foto Langsung</label>
+            <input type="file" id="imageUpload" class="file-upload-admin" accept="image/*" onchange="loadImage(event)">
+            
+            <input type="text" class="admin-input" id="scrapbookLink" placeholder="Link scrapbook dummy (opsional)">
+            <button class="admin-btn" onclick="saveScrapbookLink()">Simpan Link Scrapbook</button>
+            
+            <div class="upload-status" id="uploadStatus"></div>
+            
+            <p style="font-size: 11px; color: #666; margin-top: 10px; line-height: 1.4;">
+                💡 Tips: Upload foto ke Google Drive/Imgur, set "anyone can view", copy link, paste di atas!<br>
+                ⚠️ Tombol scrapbook hanya muncul setelah puzzle selesai (sebagai reward!)
+            </p>
+        </div>
+        
+        <button class="admin-btn secondary" onclick="closeAdminPanel()">Tutup</button>
+    </div>
+
+    <div class="container">
+        <div style="text-align: center;">
+            <span class="version-badge">TRIAL VERSION - EASY</span>
+        </div>
+        <h1>🎁 Unlock Your Birthday Surprise 🎁</h1>
+        <p class="subtitle">Trial versi mudah - Selesaikan sudoku untuk mengungkap surprise!</p>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Progress</div>
+                <div class="stat-value" id="progress">0%</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Benar</div>
+                <div class="stat-value" id="correct">0/30</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Waktu</div>
+                <div class="stat-value" id="timer">00:00</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="sudoku-container">
+                <div class="sudoku-grid" id="sudokuGrid"></div>
+                <div class="number-pad">
+                    <button class="number-btn" onclick="selectNumber(1)">1</button>
+                    <button class="number-btn" onclick="selectNumber(2)">2</button>
+                    <button class="number-btn" onclick="selectNumber(3)">3</button>
+                    <button class="number-btn" onclick="selectNumber(4)">4</button>
+                    <button class="number-btn" onclick="selectNumber(5)">5</button>
+                    <button class="number-btn" onclick="selectNumber(6)">6</button>
+                    <button class="number-btn" onclick="selectNumber(7)">7</button>
+                    <button class="number-btn" onclick="selectNumber(8)">8</button>
+                    <button class="number-btn" onclick="selectNumber(9)">9</button>
+                    <button class="number-btn" onclick="clearCell()">❌</button>
+                </div>
+            </div>
+            
+            <div class="image-container">
+                <div class="image-grid" id="imageGrid">
+                    <div class="placeholder-text">Upload foto di admin panel</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="control-btn btn-new" onclick="newGame()">🎮 Puzzle Baru</button>
+            <button class="control-btn btn-hint" onclick="giveHint()">💡 Hint</button>
+            <button class="control-btn btn-clear" onclick="clearAll()">🗑️ Clear</button>
+        </div>
+        
+        <button class="control-btn btn-scrapbook" id="scrapbookBtn" onclick="openScrapbook()" style="display: none;">
+            📖 Lihat Scrapbook Preview
+        </button>
+    </div>
+    
+    <div class="victory-message" id="victoryMessage">
+        <h2 style="color: #667eea; margin-bottom: 20px;">🎉 Selamat! 🎉</h2>
+        <p style="font-size: 18px; margin-bottom: 20px;">Kamu berhasil menyelesaikan trial version!</p>
+        <p style="font-size: 16px; color: #666; margin-bottom: 20px;">Ini adalah preview dari surprise spesial untuk Bernard 🎂</p>
+        
+        <button class="control-btn btn-scrapbook" id="victoryScrapbookBtn" onclick="openScrapbook()" style="display: none; margin-bottom: 10px;">
+            📖 Lihat Scrapbook Preview
+        </button>
+        
+        <button class="control-btn btn-new" style="width: 100%;" onclick="closeVictory()">Main Lagi</button>
+    </div>
+
+    <script>
+        const ADMIN_PASSWORD = 'bernardjoepietz103642026';
+        const DIFFICULTY = 30; // Easy - 30 empty cells
+        const DEFAULT_IMAGE = 'https://i.imgur.com/Mz0YEDK.jpeg'; // Embedded image
+        const DEFAULT_SCRAPBOOK = 'https://heyzine.com/flip-book/0b3c20af09.html'; // Embedded scrapbook
+        let puzzle = [];
+        let solution = [];
+        let selectedCell = null;
+        let correctCount = 0;
+        let startTime = null;
+        let timerInterval = null;
+        let uploadedImage = DEFAULT_IMAGE;
+        let scrapbookURL = DEFAULT_SCRAPBOOK;
+        let isLoggedIn = false;
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('adminPassword');
+            const btn = event.target;
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                btn.textContent = '👁️';
+            }
+        }
+
+        function toggleAdminPanel() {
+            const panel = document.getElementById('adminPanel');
+            const overlay = document.getElementById('overlay');
+            panel.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+
+        function closeAdminPanel() {
+            const panel = document.getElementById('adminPanel');
+            const overlay = document.getElementById('overlay');
+            panel.classList.remove('show');
+            overlay.classList.remove('show');
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('adminPassword');
+            const controls = document.getElementById('adminControls');
+            const status = document.getElementById('uploadStatus');
+            
+            if (input.value === ADMIN_PASSWORD) {
+                controls.style.display = 'block';
+                input.style.display = 'none';
+                document.querySelector('.admin-btn').style.display = 'none';
+                isLoggedIn = true;
+                
+                // Load saved scrapbook link if exists
+                const saved = localStorage.getItem('scrapbookLinkTrial');
+                if (saved) {
+                    document.getElementById('scrapbookLink').value = saved;
+                    scrapbookURL = saved;
+                    document.getElementById('scrapbookBtn').classList.add('show');
+                }
+            } else {
+                status.className = 'upload-status error';
+                status.textContent = '❌ Password salah!';
+                setTimeout(() => status.style.display = 'none', 2000);
+            }
+        }
+
+        function saveScrapbookLink() {
+            const link = document.getElementById('scrapbookLink').value.trim();
+            if (link && isLoggedIn) {
+                scrapbookURL = link;
+                localStorage.setItem('scrapbookLinkTrial', link);
+                
+                const status = document.getElementById('uploadStatus');
+                status.className = 'upload-status success';
+                status.textContent = '✓ Link scrapbook tersimpan! Akan muncul setelah puzzle selesai.';
+            }
+        }
+
+        function openScrapbook() {
+            if (scrapbookURL) {
+                window.open(scrapbookURL, '_blank');
+            }
+        }
+
+        function loadImageFromURL() {
+            const url = document.getElementById('imageURL').value.trim();
+            const status = document.getElementById('uploadStatus');
+            
+            if (!url) {
+                status.className = 'upload-status error';
+                status.textContent = '❌ Masukkan link foto dulu!';
+                setTimeout(() => status.style.display = 'none', 2000);
+                return;
+            }
+            
+            if (!isLoggedIn) return;
+            
+            // Convert Google Drive links to direct image URL
+            let imageUrl = url;
+            if (url.includes('drive.google.com')) {
+                const fileId = url.match(/\/d\/(.+?)\//)?.[1] || url.match(/id=(.+?)(&|$)/)?.[1];
+                if (fileId) {
+                    imageUrl = `https://drive.google.com/uc?export=view&id=${fileId}`;
+                }
+            }
+            
+            // Test if image loads
+            const img = new Image();
+            img.onload = function() {
+                uploadedImage = imageUrl;
+                localStorage.setItem('bernardImageURLTrial', imageUrl);
+                renderImageGrid();
+                
+                document.querySelectorAll('.sudoku-cell.correct').forEach(cell => {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    revealImagePiece(row, col);
+                });
+                
+                status.className = 'upload-status success';
+                status.textContent = '✓ Foto berhasil di-load dari link!';
+            };
+            img.onerror = function() {
+                status.className = 'upload-status error';
+                status.textContent = '❌ Gagal load foto. Cek link atau setting permission!';
+            };
+            img.src = imageUrl;
+        }
+
+        function loadImage(event) {
+            const file = event.target.files[0];
+            if (file && isLoggedIn) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImage = e.target.result;
+                    localStorage.setItem('bernardImageURLTrial', e.target.result);
+                    renderImageGrid();
+                    
+                    document.querySelectorAll('.sudoku-cell.correct').forEach(cell => {
+                        const row = parseInt(cell.dataset.row);
+                        const col = parseInt(cell.dataset.col);
+                        revealImagePiece(row, col);
+                    });
+                    
+                    const status = document.getElementById('uploadStatus');
+                    status.className = 'upload-status success';
+                    status.textContent = '✓ Foto berhasil diupload!';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function generateSudoku() {
+            solution = Array(9).fill(null).map(() => Array(9).fill(0));
+            
+            for (let box = 0; box < 9; box += 3) {
+                fillBox(box, box);
+            }
+            
+            fillRemaining(0, 3);
+            
+            puzzle = solution.map(row => [...row]);
+            let cellsToRemove = DIFFICULTY;
+            
+            while (cellsToRemove > 0) {
+                let row = Math.floor(Math.random() * 9);
+                let col = Math.floor(Math.random() * 9);
+                if (puzzle[row][col] !== 0) {
+                    puzzle[row][col] = 0;
+                    cellsToRemove--;
+                }
+            }
+        }
+
+        function fillBox(row, col) {
+            let nums = [1,2,3,4,5,6,7,8,9];
+            nums.sort(() => Math.random() - 0.5);
+            
+            let idx = 0;
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    solution[row + i][col + j] = nums[idx++];
+                }
+            }
+        }
+
+        function isSafe(row, col, num) {
+            for (let x = 0; x < 9; x++) {
+                if (solution[row][x] === num) return false;
+            }
+            
+            for (let x = 0; x < 9; x++) {
+                if (solution[x][col] === num) return false;
+            }
+            
+            let startRow = row - row % 3;
+            let startCol = col - col % 3;
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    if (solution[i + startRow][j + startCol] === num) return false;
+                }
+            }
+            
+            return true;
+        }
+
+        function fillRemaining(i, j) {
+            if (j >= 9 && i < 8) {
+                i++;
+                j = 0;
+            }
+            if (i >= 9 && j >= 9) return true;
+            
+            if (i < 3) {
+                if (j < 3) j = 3;
+            } else if (i < 6) {
+                if (j === Math.floor(i / 3) * 3) j += 3;
+            } else {
+                if (j === 6) {
+                    i++;
+                    j = 0;
+                    if (i >= 9) return true;
+                }
+            }
+            
+            for (let num = 1; num <= 9; num++) {
+                if (isSafe(i, j, num)) {
+                    solution[i][j] = num;
+                    if (fillRemaining(i, j + 1)) return true;
+                    solution[i][j] = 0;
+                }
+            }
+            return false;
+        }
+
+        function initGame() {
+            generateSudoku();
+            renderSudoku();
+            renderImageGrid();
+            correctCount = 0;
+            updateStats();
+            startTimer();
+            
+            // Use embedded image by default, but allow override from localStorage
+            const savedImage = localStorage.getItem('bernardImageURLTrial');
+            if (savedImage) {
+                uploadedImage = savedImage;
+            } else {
+                uploadedImage = DEFAULT_IMAGE;
+            }
+            renderImageGrid();
+            
+            // Use embedded scrapbook by default, but allow override from localStorage
+            const savedLink = localStorage.getItem('scrapbookLinkTrial');
+            if (savedLink) {
+                scrapbookURL = savedLink;
+            } else {
+                scrapbookURL = DEFAULT_SCRAPBOOK;
+            }
+        }
+
+        function renderSudoku() {
+            const grid = document.getElementById('sudokuGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'sudoku-cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    
+                    if (puzzle[i][j] !== 0) {
+                        cell.textContent = puzzle[i][j];
+                        cell.classList.add('fixed');
+                    } else {
+                        cell.addEventListener('click', () => selectCell(i, j));
+                    }
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        function renderImageGrid() {
+            const grid = document.getElementById('imageGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'image-piece';
+                    piece.dataset.row = i;
+                    piece.dataset.col = j;
+                    
+                    if (uploadedImage) {
+                        piece.style.backgroundImage = `url(${uploadedImage})`;
+                        piece.style.backgroundPosition = `${j * 12.5}% ${i * 12.5}%`;
+                    } else {
+                        piece.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    }
+                    
+                    grid.appendChild(piece);
+                }
+            }
+            
+            if (!uploadedImage) {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'placeholder-text';
+                placeholder.textContent = 'Upload foto di admin panel';
+                grid.appendChild(placeholder);
+            }
+        }
+
+        function selectCell(row, col) {
+            selectedCell = { row, col };
+            document.querySelectorAll('.sudoku-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            if (cell && !cell.classList.contains('fixed')) {
+                cell.classList.add('selected');
+            }
+        }
+
+        function selectNumber(num) {
+            if (!selectedCell) {
+                alert('Pilih kotak dulu!');
+                return;
+            }
+            
+            const { row, col } = selectedCell;
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            
+            if (cell.classList.contains('fixed')) return;
+            
+            cell.textContent = num;
+            
+            if (solution[row][col] === num) {
+                cell.classList.remove('wrong');
+                cell.classList.add('correct');
+                revealImagePiece(row, col);
+                correctCount++;
+                updateStats();
+                
+                if (correctCount === DIFFICULTY) {
+                    showVictory();
+                }
+            } else {
+                cell.classList.add('wrong');
+                cell.classList.remove('correct');
+            }
+        }
+
+        function clearCell() {
+            if (!selectedCell) return;
+            
+            const { row, col } = selectedCell;
+            const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            
+            if (cell.classList.contains('fixed')) return;
+            
+            if (cell.classList.contains('correct')) {
+                correctCount--;
+                hideImagePiece(row, col);
+            }
+            
+            cell.textContent = '';
+            cell.classList.remove('correct', 'wrong');
+            updateStats();
+        }
+
+        function revealImagePiece(row, col) {
+            const piece = document.querySelector(`.image-piece[data-row="${row}"][data-col="${col}"]`);
+            if (piece) {
+                piece.classList.add('revealed');
+            }
+        }
+
+        function hideImagePiece(row, col) {
+            const piece = document.querySelector(`.image-piece[data-row="${row}"][data-col="${col}"]`);
+            if (piece) {
+                piece.classList.remove('revealed');
+            }
+        }
+
+        function updateStats() {
+            const total = DIFFICULTY;
+            const progress = Math.round((correctCount / total) * 100);
+            document.getElementById('progress').textContent = progress + '%';
+            document.getElementById('correct').textContent = `${correctCount}/${total}`;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            startTime = Date.now();
+            
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('timer').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function giveHint() {
+            const emptyCells = [];
+            for (let i = 0; i < 9; i++) {
+                for (let j = 0; j < 9; j++) {
+                    const cell = document.querySelector(`[data-row="${i}"][data-col="${j}"]`);
+                    if (!cell.classList.contains('fixed') && !cell.classList.contains('correct')) {
+                        emptyCells.push({ row: i, col: j });
+                    }
+                }
+            }
+            
+            if (emptyCells.length === 0) return;
+            
+            const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            selectCell(randomCell.row, randomCell.col);
+            selectNumber(solution[randomCell.row][randomCell.col]);
+        }
+
+        function clearAll() {
+            if (!confirm('Clear semua jawaban kamu?')) return;
+            
+            document.querySelectorAll('.sudoku-cell').forEach(cell => {
+                if (!cell.classList.contains('fixed')) {
+                    cell.textContent = '';
+                    cell.classList.remove('correct', 'wrong', 'selected');
+                }
+            });
+            
+            document.querySelectorAll('.image-piece').forEach(piece => {
+                piece.classList.remove('revealed');
+            });
+            
+            correctCount = 0;
+            selectedCell = null;
+            updateStats();
+        }
+
+        function newGame() {
+            if (correctCount > 0 && !confirm('Mulai puzzle baru? Progress kamu akan hilang!')) return;
+            
+            clearInterval(timerInterval);
+            initGame();
+        }
+
+        function showVictory() {
+            clearInterval(timerInterval);
+            
+            // Reveal ALL image pieces!
+            document.querySelectorAll('.image-piece').forEach(piece => {
+                piece.classList.add('revealed');
+            });
+            
+            // Show scrapbook button in victory popup if link exists
+            if (scrapbookURL) {
+                document.getElementById('victoryScrapbookBtn').style.display = 'block';
+            }
+            
+            // Small delay to let user see the complete image before popup
+            setTimeout(() => {
+                document.getElementById('overlay').classList.add('show');
+                document.getElementById('victoryMessage').classList.add('show');
+            }, 800);
+        }
+
+        function closeVictory() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('victoryMessage').classList.remove('show');
+            newGame();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
